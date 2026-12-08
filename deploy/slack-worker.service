@@ -1,0 +1,18 @@
+[Unit]
+Description=Slack 429 Solution Queue Worker
+After=network.target redis-server.service
+
+[Service]
+Type=simple
+User=slackworker
+Group=slackworker
+WorkingDirectory=/opt/slack-429-solution
+EnvironmentFile=/opt/slack-429-solution/.env
+ExecStart=/opt/slack-429-solution/.venv/bin/python -m src.queue_worker
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
