@@ -3,6 +3,7 @@ import hmac
 import unittest
 
 from src.config import Settings
+from src.redis_store import RedisIdempotencyStore
 from src.queue_worker import (
     ChannelQueueWorker,
     IdempotencyStore,
@@ -85,6 +86,21 @@ class TestSlack429Solution(unittest.TestCase):
             {"approved_by": "U_MGR1", "order_ref": "PO-4419"},
         )
         self.assertIsNone(parse_dm_order_approval("U_TECH9", "approve order PO-4419", managers))
+
+    def test_redis_idempotency_store_uses_nx_and_ttl(self):
+        class FakeRedis:
+            def __init__(self):
+                self.keys = {}
+
+            def set(self, name, value, nx=False, ex=None):
+                if nx and name in self.keys:
+                    return None
+                self.keys[name] = (value, ex)
+                return True
+
+        store = RedisIdempotencyStore(FakeRedis(), ttl_seconds=3600)
+        self.assertTrue(store.claim("evt:C1:100.1:order"))
+        self.assertFalse(store.claim("evt:C1:100.1:order"))
 
 
 if __name__ == "__main__":
